@@ -1,4 +1,4 @@
-/* Propaga tags de campanha da página de links para 7 Hábitos ou espera.
+/* Propaga tags de campanha da página de links para 7 Hábitos, Desafio ou espera.
  * Sem cookies, localStorage, coleta de PII, pixels ou chamadas de rede.
  * Quando não há UTM de entrada, a origem honesta é o próprio hub.
  */
@@ -26,7 +26,8 @@
     var isGuia = url.origin === "https://7habitos.robertabitencourt.com.br" &&
                   (url.pathname === "/" || url.pathname === "");
     var isEspera = url.origin === w.location.origin && url.pathname === "/espera/";
-    if (!isGuia && !isEspera) return href;
+    var isDesafio = url.origin === "https://pay.hotmart.com" && url.pathname === "/A107835253L";
+    if (!isGuia && !isEspera && !isDesafio) return href;
     var data = inbound(search);
     keys.forEach(function (k) {
       if (data[k] && !url.searchParams.has(k)) url.searchParams.set(k,data[k]);
