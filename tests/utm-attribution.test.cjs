@@ -47,6 +47,45 @@ test("unrelated social links not touched and invalid tags dropped",()=>{
   assert.equal(new URL(a[1].href).searchParams.get("utm_source"),"roberta-links");
   assert.equal(new URL(a[1].href).searchParams.get("utm_content"),null);
 });
+test("hub propagates tags do Instagram para os dois produtos, sem alterar URLs",()=>{
+  const base=["https://pay.hotmart.com/A107835253L","https://7habitos.robertabitencourt.com.br"];
+  const a=hubTest("?utm_source=instagram&utm_medium=organic&utm_campaign=bio-roberta",base);
+  for(let i=0;i<a.length;i++){
+    const url=new URL(a[i].href);
+    const original=new URL(base[i]);
+    assert.equal(url.origin,original.origin);
+    assert.equal(url.pathname,original.pathname);
+    assert.equal(url.searchParams.get("utm_source"),"instagram");
+    assert.equal(url.searchParams.get("utm_medium"),"organic");
+    assert.equal(url.searchParams.get("utm_campaign"),"bio-roberta");
+  }
+});
+test("sem UTMs, checkout do Desafio recebe origem honesta da página de links",()=>{
+  const a=hubTest("",["https://pay.hotmart.com/A107835253L"]);
+  const url=new URL(a[0].href);
+  assert.equal(url.searchParams.get("utm_source"),"roberta-links");
+  assert.equal(url.searchParams.get("utm_medium"),"link_hub");
+});
+test("nunca modifica outro checkout Hotmart nem parâmetros preexistentes",()=>{
+  const a=hubTest("?utm_source=instagram&utm_campaign=bio-roberta",[
+    "https://pay.hotmart.com/OTHER",
+    "https://pay.hotmart.com/A107835253L?utm_source=parceira&off=campanha"
+  ]);
+  assert.equal(a[0].href,"https://pay.hotmart.com/OTHER");
+  const url=new URL(a[1].href);
+  assert.equal(url.searchParams.get("utm_source"),"parceira");
+  assert.equal(url.searchParams.get("off"),"campanha");
+  assert.equal(url.searchParams.get("utm_campaign"),"bio-roberta");
+});
+test("página publicada lista as duas opções disponíveis sem link de espera",()=>{
+  const page=fs.readFileSync(path.join(__dirname,"../links/index.html"),"utf8");
+  assert.match(page,/href="https:\/\/pay\.hotmart\.com\/A107835253L"/);
+  assert.match(page,/href="https:\/\/7habitos\.robertabitencourt\.com\.br"/);
+  assert.match(page,/R\$ 497/);
+  assert.match(page,/R\$ 19,90/);
+  assert.doesNotMatch(page,/DESAFIO 21 DIAS · EM BREVE/);
+  assert.doesNotMatch(page,/href="\/espera\/"/);
+});
 test("waitlist form submits anonymous tags only",()=>{
   const r=waitlistTest("?utm_source=instagram&utm_medium=paid_social&utm_campaign=rb21-leads&utm_content=video01");
   assert.equal(r.appended.length,1);
